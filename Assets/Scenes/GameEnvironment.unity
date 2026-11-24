@@ -7763,6 +7763,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   moveSpeed: 4.3
   gravity: -9.81
+  sprintSpeedMultiplier: 1.6
+  maximumStamina: 5
+  staminaDrainPerSecond: 1
+  staminaRecoveryPerSecond: 1.25
   mouseSensitivity: 0.1
   playerCamera: {fileID: 330585546}
   hungerSpeedMultiplier: 1
@@ -13048,7 +13052,7 @@ AudioSource:
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
-  Loop: 1
+  Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
@@ -14114,7 +14118,7 @@ Transform:
   m_GameObject: {fileID: 1063317720}
   serializedVersion: 2
   m_LocalRotation: {x: 0.21622963, y: 0.026893241, z: 0.005958394, w: 0.9759539}
-  m_LocalPosition: {x: -1.02, y: 4.207, z: 22.145}
+  m_LocalPosition: {x: 0, y: 2, z: 0.15}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14346,7 +14350,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0.08
+      scalar: 0.12
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -14569,7 +14573,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0
+      scalar: 5
       minScalar: 10
       maxCurve:
         serializedVersion: 2
@@ -18458,6 +18462,9 @@ MonoBehaviour:
   playerController: {fileID: 543698420}
   headBob: {fileID: 330585547}
   mouseLook: {fileID: 543698420}
+  playerVisionDistortion: {fileID: 552558314}
+  hungerZone: {fileID: 2128521662}
+  playerTorch: {fileID: 543698422}
   wendigoModel: {fileID: 1055547591}
   faceTarget: {fileID: 1486241791}
   eyeViewPoint: {fileID: 672609175}
@@ -18470,15 +18477,19 @@ MonoBehaviour:
   flashAlpha: 0.5
   lookBehindAngle: 150
   shakeDuration: 2.5
-  shakePosition: 0.12
   shakeRotation: 9
+  shakeFrequency: 8
   settleDuration: 1.5
   revealDuration: 3
+  jumpscareFieldOfView: 38
+  pauseFieldOfView: 60
+  pausePullbackDistance: 2.5
+  pauseMoveDuration: 1.2
+  starePause: 3
+  monsterViewPause: 2
   orbitDuration: 4
-  orbitAngle: 70
-  orbitPause: 1
-  scareCameraPoint: {fileID: 1272815882}
-  spawnDistance: 2.5
+  orbitAngle: 45
+  spawnDistance: 0.55
   spawnHeightOffset: 0
   blackScreen: {fileID: 2096301982}
   finalScream: {fileID: 676591056}
@@ -18490,6 +18501,7 @@ MonoBehaviour:
   creditsStartDelay: 1
   creditsScrollDuration: 25
   pauseAfterScream: 3
+  finalScreamFadeDuration: 1
 --- !u!1001 &1210482103
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19509,7 +19521,7 @@ Transform:
   m_GameObject: {fileID: 1272815881}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2, z: 1}
+  m_LocalPosition: {x: 0, y: 1.8, z: 0.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

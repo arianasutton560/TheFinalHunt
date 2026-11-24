@@ -99,4 +99,18 @@ public class PlayerTorch : MonoBehaviour
 
         Debug.Log("Torch equipped.");
     }
+
+    public void HideForEnding()
+    {
+        if (torchLight != null)
+            torchLight.enabled = false;
+
+        if (torchHolder != null)
+            torchHolder.SetActive(false);
+
+        if (interactionPrompt != null)
+            interactionPrompt.SetActive(false);
+
+        enabled = false;
+    }
 }

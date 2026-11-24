@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System.Collections;
 
 public class WendigoEnding : MonoBehaviour
@@ -10,6 +11,9 @@ public class WendigoEnding : MonoBehaviour
     public MonoBehaviour playerController;
     public MonoBehaviour headBob;
     public MonoBehaviour mouseLook;
+    public PlayerVisionDistortion playerVisionDistortion;
+    public HungerZone hungerZone;
+    public PlayerTorch playerTorch;
 
     [Header("Wendigo")]
     public GameObject wendigoModel;
@@ -28,21 +32,25 @@ public class WendigoEnding : MonoBehaviour
     [Header("Camera Movement")]
     public float lookBehindAngle = 150f;
     public float shakeDuration = 2.5f;
-    public float shakePosition = 0.12f;
     public float shakeRotation = 9f;
+    public float shakeFrequency = 8f;
     public float settleDuration = 0.8f;
     public float revealDuration = 3f;
+    public float jumpscareFieldOfView = 40f;
+    public float pauseFieldOfView = 60f;
+    public float pausePullbackDistance = 2.5f;
+    public float pauseMoveDuration = 1.2f;
+
+    [Header("Stare Pause")]
+    public float starePause = 3f;
+    public float monsterViewPause = 2f;
 
     [Header("Final Camera Orbit")]
     public float orbitDuration = 3f;
-    public float orbitAngle = 70f;
-    public float orbitPause = 0.6f;
-
-    [Header("Camera Position")]
-    public Transform scareCameraPoint;
+    public float orbitAngle = 45f;
 
     [Header("Wendigo Placement")]
-    public float spawnDistance = 2.5f;
+    public float spawnDistance = 0.55f;
     public float spawnHeightOffset = 0f;
 
     [Header("Final Ending")]
@@ -72,7 +80,9 @@ public class WendigoEnding : MonoBehaviour
             redFlash.alpha = 0f;
 
         if (wendigoModel != null)
+        {
             wendigoModel.SetActive(false);
+        }
         if (blackScreen != null)
             blackScreen.alpha = 0f;
 
@@ -297,6 +307,7 @@ public class WendigoEnding : MonoBehaviour
         creditsContent.gameObject.SetActive(false);
 
         Debug.Log("Credits finished");
+        SceneManager.LoadScene("MainMenu");
     }
 
     IEnumerator PlayEnding()
@@ -311,21 +322,42 @@ public class WendigoEnding : MonoBehaviour
         if (mouseLook != null)
             mouseLook.enabled = false;
 
+        if (playerVisionDistortion != null)
+            playerVisionDistortion.enabled = false;
+
+        if (hungerZone != null)
+            hungerZone.enabled = false;
+
+        if (playerTorch != null)
+            playerTorch.HideForEnding();
+
         // Reveal the Wendigo.
-        Vector3 behindPlayer = -entryDirection;
+        Vector3 facingDirection = playerCamera.transform.forward;
+        facingDirection.y = 0f;
+        if (facingDirection.sqrMagnitude < 0.001f)
+            facingDirection = player.forward;
+        facingDirection.Normalize();
 
         Vector3 spawnPosition = player.position
-            + behindPlayer * spawnDistance;
+            + facingDirection * spawnDistance;
 
         spawnPosition.y = player.position.y + spawnHeightOffset;
-
-        wendigoModel.transform.position = spawnPosition;
 
         Vector3 faceDirection = player.position - spawnPosition;
         faceDirection.y = 0f;
 
-        wendigoModel.transform.rotation =
-            Quaternion.LookRotation(faceDirection);
+        Quaternion rigRotation = Quaternion.LookRotation(
+            faceDirection,
+            Vector3.up
+        );
+
+        // Move the complete rig from its ground-level origin. The Wendigo
+        // model's local position offsets its mesh upward from that origin.
+        Transform rigRoot = wendigoModel.transform.parent != null
+            ? wendigoModel.transform.parent
+            : wendigoModel.transform;
+        rigRoot.rotation = rigRotation;
+        rigRoot.position = spawnPosition;
 
         wendigoModel.SetActive(true);
 
@@ -338,7 +370,7 @@ public class WendigoEnding : MonoBehaviour
         Transform cam = playerCamera.transform;
 
         Vector3 startPosition = cam.position;
-        Quaternion startRotation = cam.rotation;
+        playerCamera.fieldOfView = jumpscareFieldOfView;
 
         // Frantic camera movement during the scream.
         float time = 0f;
@@ -350,40 +382,37 @@ public class WendigoEnding : MonoBehaviour
             float progress = Mathf.Clamp01(time / shakeDuration);
             float strength = 1f - progress * progress;
 
-            Vector3 offset = Random.insideUnitSphere
-                * shakePosition * strength;
-
+            float shakeTime = time * shakeFrequency;
             Vector3 direction = faceTarget.position
-                - (startPosition + offset);
+                - startPosition;
 
             Quaternion targetRotation =
                 Quaternion.LookRotation(direction);
 
-            Vector3 randomRotation = new Vector3(
-                Random.Range(-shakeRotation, shakeRotation),
-                Random.Range(-shakeRotation, shakeRotation),
-                Random.Range(-shakeRotation, shakeRotation)
-            ) * strength;
+            Vector3 shakeRotationOffset = new Vector3(
+                Mathf.PerlinNoise(shakeTime, 11f) * 2f - 1f,
+                Mathf.PerlinNoise(11f, shakeTime) * 2f - 1f,
+                Mathf.PerlinNoise(shakeTime, 21f) * 2f - 1f
+            ) * shakeRotation * strength;
 
-            cam.position = startPosition + offset;
+            // Keep the player camera fixed through the scare and pause. Only
+            // its rotation shakes, avoiding a push-in followed by a pull-back.
+            cam.position = startPosition;
 
             cam.rotation = targetRotation *
-                Quaternion.Euler(randomRotation);
+                Quaternion.Euler(shakeRotationOffset);
 
             yield return null;
         }
 
         
-        // Move the camera to the planned position.
+        // Settle the rotation while keeping the same framing position.
         time = 0f;
 
-        Vector3 settleStartPosition = cam.position;
         Quaternion settleStartRotation = cam.rotation;
 
-        Vector3 targetPosition = scareCameraPoint.position;
-
         Quaternion settleTargetRotation = Quaternion.LookRotation(
-            faceTarget.position - targetPosition,
+            faceTarget.position - startPosition,
             Vector3.up
         );
 
@@ -397,11 +426,7 @@ public class WendigoEnding : MonoBehaviour
 
             progress = Mathf.SmoothStep(0f, 1f, progress);
 
-            cam.position = Vector3.Lerp(
-                settleStartPosition,
-                targetPosition,
-                progress
-            );
+            cam.position = startPosition;
 
             cam.rotation = Quaternion.Slerp(
                 settleStartRotation,
@@ -413,10 +438,49 @@ public class WendigoEnding : MonoBehaviour
         }
 
         cam.SetPositionAndRotation(
-            targetPosition,
+            startPosition,
             settleTargetRotation
         );
 
+        // Pull back after the close-up so the pause can show the Wendigo's
+        // full body. Widen the lens as the camera moves to preserve context.
+        Vector3 awayFromWendigo = startPosition - rigRoot.position;
+        awayFromWendigo.y = 0f;
+        if (awayFromWendigo.sqrMagnitude < 0.001f)
+            awayFromWendigo = -facingDirection;
+        awayFromWendigo.Normalize();
+
+        Vector3 pausePosition = startPosition
+            + awayFromWendigo * pausePullbackDistance;
+        Quaternion pauseRotation = Quaternion.LookRotation(
+            faceTarget.position - pausePosition,
+            Vector3.up
+        );
+
+        Quaternion pullbackStartRotation = cam.rotation;
+        time = 0f;
+        while (time < pauseMoveDuration)
+        {
+            time += Time.deltaTime;
+            float progress = Mathf.Clamp01(time / pauseMoveDuration);
+            progress = Mathf.SmoothStep(0f, 1f, progress);
+
+            cam.position = Vector3.Lerp(startPosition, pausePosition, progress);
+            cam.rotation = Quaternion.Slerp(
+                pullbackStartRotation,
+                pauseRotation,
+                progress
+            );
+            playerCamera.fieldOfView = Mathf.Lerp(
+                jumpscareFieldOfView,
+                pauseFieldOfView,
+                progress
+            );
+            yield return null;
+        }
+
+        cam.SetPositionAndRotation(pausePosition, pauseRotation);
+        playerCamera.fieldOfView = pauseFieldOfView;
 
         // Stop the red flashing.
         if (flashRoutine != null)
@@ -434,7 +498,7 @@ public class WendigoEnding : MonoBehaviour
             StartCoroutine(FadeInStaringAudio());
         }
 
-        yield return new WaitForSeconds(0.7f);
+        yield return new WaitForSeconds(starePause);
 
         // Move the camera into the Wendigo's eyes.
         
@@ -467,12 +531,19 @@ public class WendigoEnding : MonoBehaviour
             yield return null;
         }
 
-        // Pause at the side of the creature.
-        yield return new WaitForSeconds(orbitPause);
-
-        // Slowly transition into the Wendigo's eyes.
+        // Continue directly from the orbit into the Wendigo's eyes.
         Vector3 eyeStartPosition = cam.position;
         Quaternion eyeStartRotation = cam.rotation;
+        Vector3 eyeForward = Vector3.ProjectOnPlane(
+            eyeViewPoint.forward,
+            Vector3.up
+        );
+        if (eyeForward.sqrMagnitude < 0.001f)
+            eyeForward = faceDirection;
+        Quaternion eyeTargetRotation = Quaternion.LookRotation(
+            eyeForward.normalized,
+            Vector3.up
+        );
 
         time = 0f;
 
@@ -491,7 +562,7 @@ public class WendigoEnding : MonoBehaviour
 
             cam.rotation = Quaternion.Slerp(
                 eyeStartRotation,
-                eyeViewPoint.rotation,
+                eyeTargetRotation,
                 progress
             );
 
@@ -500,8 +571,11 @@ public class WendigoEnding : MonoBehaviour
 
         cam.SetPositionAndRotation(
             eyeViewPoint.position,
-            eyeViewPoint.rotation
+            eyeTargetRotation
         );
+
+        // Hold the monster's point of view briefly before the fade.
+        yield return new WaitForSeconds(monsterViewPause);
 
         // Stop the red screen sound at the end.
         if (redFlashAudio != null)

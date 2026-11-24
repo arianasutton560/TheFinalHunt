@@ -152,6 +152,12 @@ public class PlayerVisionDistortion : MonoBehaviour
     {
         if (playerController != null)
             playerController.moveSpeed = normalMovementSpeed;
+
+        transform.localPosition = originalPosition;
+        transform.localRotation = originalRotation;
+
+        if (playerCamera != null)
+            playerCamera.fieldOfView = originalFOV;
     }
 }
 

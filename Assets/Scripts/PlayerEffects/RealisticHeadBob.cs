@@ -21,7 +21,6 @@ public class RealisticHeadBob : MonoBehaviour
 
     private Vector3 originalPosition;
     private float bobTimer;
-    private int lastFootstep = -1;
     private bool wasMoving;
 
     private void Awake()
@@ -55,9 +54,6 @@ public class RealisticHeadBob : MonoBehaviour
 
         if (moving)
         {
-            // A full cycle represents two footsteps.
-            float previousTimer = bobTimer;
-
             bobTimer += Time.deltaTime *
                 bobFrequency * Mathf.PI * 2f;
 
@@ -72,13 +68,6 @@ public class RealisticHeadBob : MonoBehaviour
                 verticalBob,
                 0f
             );
-
-            // Play a footstep every half-cycle.
-            int previousStep =
-                Mathf.FloorToInt(previousTimer / Mathf.PI);
-
-            int currentStep =
-                Mathf.FloorToInt(bobTimer / Mathf.PI);
 
         }
         else
@@ -116,6 +105,15 @@ public class RealisticHeadBob : MonoBehaviour
         }
 
         wasMoving = moving;
+    }
+
+    private void OnDisable()
+    {
+        transform.localPosition = originalPosition;
+        wasMoving = false;
+
+        if (footstepSource != null)
+            footstepSource.Stop();
     }
 
 }
