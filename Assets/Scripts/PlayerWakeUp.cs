@@ -27,6 +27,8 @@ public class PlayerWakeUp : MonoBehaviour
     [Header("Vision")]
     public float startingDarkness = 0.8f;
 
+    public ControlsTutorial controlsTutorial;
+
     private Vector3 standingPosition;
     private Quaternion standingRotation;
     
@@ -158,5 +160,9 @@ public class PlayerWakeUp : MonoBehaviour
             playerController.enabled = true;
         if (headBob != null)
             headBob.enabled = true;
+        if (controlsTutorial != null)
+        {
+            controlsTutorial.ShowTutorial();
+        }
     }
 }
