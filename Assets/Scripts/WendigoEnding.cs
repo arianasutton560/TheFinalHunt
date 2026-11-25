@@ -29,6 +29,9 @@ public class WendigoEnding : MonoBehaviour
     public float flashSpeed = 5f;
     public float flashAlpha = 0.5f;
 
+    [Header("Hunger Text Effect")]
+    public EatTextEffect eatTextEffect;
+
     [Header("Camera Movement")]
     public float lookBehindAngle = 150f;
     public float shakeDuration = 2.5f;
@@ -124,6 +127,8 @@ public class WendigoEnding : MonoBehaviour
 
         if (redFlash != null)
             redFlash.alpha = 0f;
+        if (eatTextEffect != null)
+            eatTextEffect.HideEffect();
         if (redFlashAudio != null)
         {
             redFlashAudio.Stop();
@@ -155,19 +160,27 @@ public class WendigoEnding : MonoBehaviour
     {
         float flashTime = 0f;
 
+        if (eatTextEffect != null)
+            eatTextEffect.ShowEffect();
+
         while (true)
         {
             flashTime += Time.deltaTime * flashSpeed;
 
+            float pulse = (Mathf.Sin(flashTime) + 1f) * 0.5f;
+
             if (redFlash != null)
-            {
-                float pulse = (Mathf.Sin(flashTime) + 1f) * 0.5f;
                 redFlash.alpha = pulse * flashAlpha;
+
+            if (eatTextEffect != null)
+            {
+                eatTextEffect.SetFlashAlpha(pulse);
             }
 
             yield return null;
         }
     }
+
     IEnumerator FadeInStaringAudio()
     {
         float targetVolume = staringAudio.volume;
@@ -491,6 +504,8 @@ public class WendigoEnding : MonoBehaviour
 
         if (redFlash != null)
             redFlash.alpha = 0f;
+        if (eatTextEffect != null)
+            eatTextEffect.HideEffect();
         
         // Begin creepy background audio while the Wendigo stares.
         if (staringAudio != null)
