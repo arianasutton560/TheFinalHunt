@@ -22,6 +22,7 @@ public class WendigoEnding : MonoBehaviour
     public AudioSource screamAudio;
     public AudioSource staringAudio;
     public AudioSource redFlashAudio;
+    public AudioSource stomachGrowlAudio;
     public ParticleSystem mouthBreath;
 
     [Header("Screen Flash")]
@@ -147,6 +148,9 @@ public class WendigoEnding : MonoBehaviour
         if (angle >= lookBehindAngle)
         {
             endingStarted = true;
+            if (stomachGrowlAudio != null)
+                stomachGrowlAudio.Stop();
+
             StartCoroutine(PlayEnding());
         }
     }

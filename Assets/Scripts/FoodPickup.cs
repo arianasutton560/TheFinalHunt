@@ -24,12 +24,19 @@ public class FoodPickup : MonoBehaviour
 
     public float bendDistance = 0.65f;
     public float forwardDistance = 0.15f;
+    public float bendDownAngle = 22f;
     public float bendDuration = 0.7f;
     public float pickupPause = 0.4f;
+    public float chewingDuration = 2.4f;
+    public Vector3 chewingMovement = new Vector3(0.015f, 0.035f, 0.01f);
     public float returnDuration = 0.8f;
+
+    [Header("Eating Audio")]
+    public AudioClip chewingHungerZone;
 
     private Vector3 originalScale;
     private float originalLightIntensity;
+    private AudioSource eatingAudioSource;
 
     private bool isHighlighted = false;
     private bool collected = false;
@@ -38,6 +45,18 @@ public class FoodPickup : MonoBehaviour
     void Start()
     {
         originalScale = transform.localScale;
+
+        if (chewingHungerZone != null)
+        {
+            eatingAudioSource = GetComponent<AudioSource>();
+            if (eatingAudioSource == null)
+                eatingAudioSource = gameObject.AddComponent<AudioSource>();
+
+            eatingAudioSource.playOnAwake = false;
+            eatingAudioSource.spatialBlend = 0f;
+            eatingAudioSource.clip = chewingHungerZone;
+            eatingAudioSource.loop = true;
+        }
 
         if (foodLight != null)
         {
@@ -123,6 +142,7 @@ public class FoodPickup : MonoBehaviour
             playerController.enabled = false;
 
         Vector3 startPosition = pickupPivot.localPosition;
+        Quaternion startRotation = pickupPivot.localRotation;
 
         Vector3 downPosition =
             startPosition +
@@ -130,6 +150,8 @@ public class FoodPickup : MonoBehaviour
                 0f,
                 -bendDistance,
                 forwardDistance);
+        Quaternion downRotation = startRotation *
+            Quaternion.Euler(bendDownAngle, 0f, 0f);
 
         float elapsed = 0f;
 
@@ -148,13 +170,40 @@ public class FoodPickup : MonoBehaviour
                     startPosition,
                     downPosition,
                     t);
+            pickupPivot.localRotation = Quaternion.Slerp(
+                startRotation,
+                downRotation,
+                t);
 
             yield return null;
         }
 
         pickupPivot.localPosition = downPosition;
+        pickupPivot.localRotation = downRotation;
+
+        if (eatingAudioSource != null)
+            eatingAudioSource.Play();
 
         yield return new WaitForSeconds(pickupPause);
+
+        // Match the subtle camera bob used during the squirrel eating scene.
+        elapsed = 0f;
+        while (elapsed < chewingDuration)
+        {
+            elapsed += Time.deltaTime;
+            pickupPivot.localPosition = downPosition + new Vector3(
+                Mathf.Sin(Time.time * 7f) * chewingMovement.x,
+                Mathf.Sin(Time.time * 9f) * chewingMovement.y,
+                Mathf.Sin(Time.time * 6f) * chewingMovement.z
+            );
+            pickupPivot.localRotation = downRotation;
+            yield return null;
+        }
+
+        pickupPivot.localPosition = downPosition;
+
+        if (eatingAudioSource != null)
+            eatingAudioSource.Stop();
 
         // Collect the food.
         collected = true;
@@ -189,11 +238,16 @@ public class FoodPickup : MonoBehaviour
                     downPosition,
                     startPosition,
                     t);
+            pickupPivot.localRotation = Quaternion.Slerp(
+                downRotation,
+                startRotation,
+                t);
 
             yield return null;
         }
 
         pickupPivot.localPosition = startPosition;
+        pickupPivot.localRotation = startRotation;
 
         if (playerController != null)
             playerController.enabled = true;
