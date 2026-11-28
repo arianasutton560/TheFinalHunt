@@ -225,15 +225,11 @@ public class PlayerController : MonoBehaviour
         rectTransform.sizeDelta = size;
 
         Image image = imageObject.GetComponent<Image>();
-        image.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
-        if (image.sprite == null)
-        {
-            image.sprite = Sprite.Create(
-                Texture2D.whiteTexture,
-                new Rect(0f, 0f, 1f, 1f),
-                new Vector2(0.5f, 0.5f)
-            );
-        }
+        image.sprite = Sprite.Create(
+            Texture2D.whiteTexture,
+            new Rect(0f, 0f, 1f, 1f),
+            new Vector2(0.5f, 0.5f)
+        );
         image.color = color;
         image.raycastTarget = false;
 

@@ -21554,7 +21554,16 @@ MonoBehaviour:
     Ai
 
 
-    Thank You For Playing!'
+    Thank You For Playing!
+
+
+
+
+
+
+
+
+'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1a5984d448e84ca4297f6b99d0e7e729, type: 2}
   m_sharedMaterial: {fileID: 2421436050044501292, guid: 1a5984d448e84ca4297f6b99d0e7e729, type: 2}
