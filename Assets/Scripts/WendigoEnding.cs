@@ -19,6 +19,11 @@ public class WendigoEnding : MonoBehaviour
     public GameObject wendigoModel;
     public Transform faceTarget;
     public Transform eyeViewPoint;
+    public Transform wendigoArms;
+    public Vector3 armsRaisedLocalPosition = new Vector3(0f, -0.15f, 1.5f);
+    public Vector3 armsStartingLocalEulerAngles = new Vector3(-90f, 0f, 0f);
+    public Vector3 armsRaisedLocalEulerAngles = new Vector3(-270f, 0f, 0f);
+    public float armsRaiseDuration = 1f;
     public AudioSource screamAudio;
     public AudioSource staringAudio;
     public AudioSource redFlashAudio;
@@ -77,6 +82,30 @@ public class WendigoEnding : MonoBehaviour
 
     void Start()
     {
+        if (wendigoArms == null && playerCamera != null)
+        {
+            Transform[] cameraChildren =
+                playerCamera.GetComponentsInChildren<Transform>(true);
+            foreach (Transform child in cameraChildren)
+            {
+                if (child.name == "WendigoArms")
+                {
+                    wendigoArms = child;
+                    break;
+                }
+            }
+        }
+
+        if (wendigoArms != null)
+        {
+            wendigoArms.localRotation = Quaternion.Euler(
+                armsStartingLocalEulerAngles
+            );
+            wendigoArms.gameObject.SetActive(false);
+        }
+        else
+            Debug.LogError("WendigoEnding: WendigoArms must be a child of the player camera.");
+
         if (redFlash != null)
             redFlash.alpha = 0f;
 
@@ -578,6 +607,10 @@ public class WendigoEnding : MonoBehaviour
             eyeTargetRotation
         );
 
+        // The arms are a single unrigged model, so rotate their camera-child
+        // transform into the raised pose as the torch holder swings up.
+        yield return StartCoroutine(RaiseWendigoArms());
+
         // Hold the monster's point of view briefly before the fade.
         yield return new WaitForSeconds(monsterViewPause);
 
@@ -591,6 +624,42 @@ public class WendigoEnding : MonoBehaviour
         yield return StartCoroutine(ShowEndingCredits());
 
         Debug.Log("Wendigo ending complete");
+    }
+
+    IEnumerator RaiseWendigoArms()
+    {
+        if (wendigoArms == null)
+            yield break;
+
+        wendigoArms.gameObject.SetActive(true);
+        Vector3 startPosition = wendigoArms.localPosition;
+        Quaternion startRotation = Quaternion.Euler(
+            armsStartingLocalEulerAngles
+        );
+        Quaternion raisedRotation = Quaternion.Euler(armsRaisedLocalEulerAngles);
+        wendigoArms.localRotation = startRotation;
+        float duration = Mathf.Max(armsRaiseDuration, 0.001f);
+        float time = 0f;
+
+        while (time < duration)
+        {
+            time += Time.deltaTime;
+            float progress = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / duration));
+            wendigoArms.localPosition = Vector3.Lerp(
+                startPosition,
+                armsRaisedLocalPosition,
+                progress
+            );
+            wendigoArms.localRotation = Quaternion.Slerp(
+                startRotation,
+                raisedRotation,
+                progress
+            );
+            yield return null;
+        }
+
+        wendigoArms.localPosition = armsRaisedLocalPosition;
+        wendigoArms.localRotation = raisedRotation;
     }
     
 }
