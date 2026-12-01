@@ -242,6 +242,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CinematicManager
   videoPlayer: {fileID: 1246194528}
   gameSceneName: GameEnvironment
+  actionButtonLabel: {fileID: 503954751}
+  webGLVideoFileName: StoryBoard Preview.mp4
 --- !u!4 &478249851
 Transform:
   m_ObjectHideFlags: 0
@@ -314,7 +316,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Skip
+  m_text: Preparing...
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1a5984d448e84ca4297f6b99d0e7e729, type: 2}
   m_sharedMaterial: {fileID: 2421436050044501292, guid: 1a5984d448e84ca4297f6b99d0e7e729, type: 2}
@@ -655,7 +657,7 @@ VideoPlayer:
   m_EnabledAudioTracks: 01o
   m_DirectAudioMutes: 00o
   m_ControlledAudioTrackCount: 1
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_SkipOnDrop: 1
   m_Looping: 0
   m_WaitForFirstFrame: 1
