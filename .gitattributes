@@ -1,2 +1,4 @@
 Assets/ImportedModels/native_american_woven_basket_high_res.glb filter=lfs diff=lfs merge=lfs -text
 Recordings/Movie_017.mp4 filter=lfs diff=lfs merge=lfs -text
+Assets/ImportedModels/PerformanceLODs/skeleton_LOD0.glb filter=lfs diff=lfs merge=lfs -text
+ProfilerCaptures/*.data filter=lfs diff=lfs merge=lfs -text
