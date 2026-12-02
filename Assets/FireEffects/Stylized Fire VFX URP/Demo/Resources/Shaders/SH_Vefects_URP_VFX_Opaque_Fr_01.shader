@@ -86,7 +86,7 @@ Shader "Vefects/SH_Vefects_URP_VFX_Opaque_Fr_01"
 		
 
 		HLSLINCLUDE
-		#pragma target 4.5
+		#pragma target 3.5
 		#pragma prefer_hlslcc gles
 		// ensure rendering platforms toggle list is visible
 
