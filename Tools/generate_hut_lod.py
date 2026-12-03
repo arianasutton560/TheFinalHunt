@@ -3,6 +3,10 @@
 Run with Blender 5.x:
   blender --background --python Tools/generate_hut_lod.py -- \
     --input Assets/ImportedModels/sm_human_skeleton.fbx \
+    --output Assets/ImportedModels/PerformanceLODs/skeleton_LOD0.glb \
+    --no-decimate --merge-meshes
+  blender --background --python Tools/generate_hut_lod.py -- \
+    --input Assets/ImportedModels/sm_human_skeleton.fbx \
     --output Assets/ImportedModels/PerformanceLODs/skeleton_LOD1.glb \
     --ratio 0.10 --merge-meshes
 """
@@ -19,8 +23,9 @@ def arguments():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--ratio", required=True, type=float)
+    parser.add_argument("--ratio", type=float)
     parser.add_argument("--merge-meshes", action="store_true")
+    parser.add_argument("--no-decimate", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -30,7 +35,9 @@ def main():
     output = Path(args.output).resolve()
     if not source.is_file():
         raise FileNotFoundError(source)
-    if not 0.01 <= args.ratio < 1.0:
+    if args.no_decimate == (args.ratio is not None):
+        raise ValueError("Specify either --no-decimate or --ratio")
+    if args.ratio is not None and not 0.01 <= args.ratio < 1.0:
         raise ValueError("LOD ratio must be between 0.01 and 1.0")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -58,15 +65,16 @@ def main():
         # merged LOD retains the source model's original root-space placement.
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-    for obj in mesh_objects:
-        bpy.ops.object.select_all(action="DESELECT")
-        obj.select_set(True)
-        bpy.context.view_layer.objects.active = obj
-        modifier = obj.modifiers.new(name="Generated LOD", type="DECIMATE")
-        modifier.decimate_type = "COLLAPSE"
-        modifier.ratio = args.ratio
-        modifier.use_collapse_triangulate = False
-        bpy.ops.object.modifier_apply(modifier=modifier.name)
+    if not args.no_decimate:
+        for obj in mesh_objects:
+            bpy.ops.object.select_all(action="DESELECT")
+            obj.select_set(True)
+            bpy.context.view_layer.objects.active = obj
+            modifier = obj.modifiers.new(name="Generated LOD", type="DECIMATE")
+            modifier.decimate_type = "COLLAPSE"
+            modifier.ratio = args.ratio
+            modifier.use_collapse_triangulate = False
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
 
     after = sum(triangle_count(obj.data) for obj in mesh_objects)
     output.parent.mkdir(parents=True, exist_ok=True)
